@@ -257,8 +257,9 @@ export default function Home() {
               <div className="mt-5 space-y-3 text-sm text-zinc-300">
                 {[
                   'Creas tu cuenta y entras al panel.',
-                  'Cargas catálogo, horarios, cobros y publicación.',
-                  'Operas sin registrar tarjeta en este paso.',
+                  'Hasta 10 productos y hasta 3 categorías.',
+                  'Catálogo público, logo, portada, horarios y pedido por WhatsApp.',
+                  'Sin tarjeta, sin explorar locales y sin facturación comercial.',
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-3">
                     <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-400" />
@@ -285,6 +286,7 @@ export default function Home() {
                 {[
                   'Te registras primero y verificas el correo.',
                   'La tarjeta se pide recién cuando entras al panel.',
+                  'Productos y categorías ilimitados, facturación y explorar locales.',
                   'Ahí se habilita la prueba gratis y el cobro mensual.',
                 ].map((item) => (
                   <div key={item} className="flex items-start gap-3">
@@ -357,7 +359,7 @@ export default function Home() {
 
             {(nearbyError || nearbyMerchants.length === 0) && (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-medium leading-6 text-zinc-400">
-                Para aparecer aquí, un negocio debe estar activo, publicado, con ubicación cargada y con un servicio habilitado para operar.
+                Para aparecer aquí, un negocio debe estar activo, publicado, con ubicación cargada y con servicio premium habilitado.
               </div>
             )}
 

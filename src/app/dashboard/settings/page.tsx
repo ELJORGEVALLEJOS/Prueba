@@ -154,6 +154,7 @@ type Merchant = {
     slug?: string;
     whatsapp_phone?: string;
     address?: string;
+    service_tier?: 'basic' | 'premium';
     location?: {
         latitude?: number;
         longitude?: number;
@@ -421,6 +422,7 @@ export default function SettingsPage() {
     const [publication, setPublication] = useState<Merchant['publication'] | null>(null);
     const [nearbyDiscovery, setNearbyDiscovery] = useState<Merchant['nearby_discovery'] | null>(null);
     const [subscription, setSubscription] = useState<MerchantSubscription | null>(null);
+    const [serviceTier, setServiceTier] = useState<'basic' | 'premium'>('premium');
     const [previewUrl, setPreviewUrl] = useState('');
     const [qrDataUrl, setQrDataUrl] = useState('');
     const [qrPosterUrl, setQrPosterUrl] = useState('');
@@ -543,6 +545,7 @@ export default function SettingsPage() {
                 setPublication(data.publication || null);
                 setNearbyDiscovery(data.nearby_discovery || null);
                 setSubscription(subscriptionData);
+                setServiceTier(data.service_tier === 'basic' ? 'basic' : 'premium');
                 setPreviewUrl(data.preview_url || '');
 
                 if (data.slug) {
@@ -1301,6 +1304,62 @@ export default function SettingsPage() {
                         </div>
                     </div>
                 </section>
+                )}
+
+                {activeSettingsSection === 'overview' && (
+                    <section className="space-y-4 rounded-2xl border p-4 sm:p-5">
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                            <div className="space-y-2">
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <h2 className="text-lg font-bold">Servicio actual</h2>
+                                    <span
+                                        className={`rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.18em] ${
+                                            serviceTier === 'basic'
+                                                ? 'bg-blue-100 text-blue-700'
+                                                : 'bg-amber-100 text-amber-700'
+                                        }`}
+                                    >
+                                        {serviceTier === 'basic' ? 'Básico' : 'Premium'}
+                                    </span>
+                                </div>
+                                <p className="text-sm font-medium text-gray-900">
+                                    {serviceTier === 'basic'
+                                        ? 'El servicio básico te permite publicar un catálogo simple y operar por WhatsApp sin registrar tarjeta.'
+                                        : 'El servicio premium habilita facturación, visibilidad ampliada y operación comercial completa.'}
+                                </p>
+                            </div>
+                            <Button asChild type="button" variant="outline" className="h-10">
+                                <Link href="/dashboard/billing">
+                                    {serviceTier === 'basic' ? 'Activar premium' : 'Ver facturación'}
+                                </Link>
+                            </Button>
+                        </div>
+
+                        <div className="grid gap-4 md:grid-cols-2">
+                            <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
+                                <p className="text-xs font-bold uppercase tracking-[0.18em] text-gray-500">
+                                    Básico
+                                </p>
+                                <ul className="mt-3 space-y-2 text-sm font-medium text-gray-700">
+                                    <li>Hasta 10 productos</li>
+                                    <li>Hasta 3 categorías</li>
+                                    <li>Catálogo público y pedido por WhatsApp</li>
+                                    <li>Sin explorar locales ni facturación comercial</li>
+                                </ul>
+                            </div>
+                            <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4">
+                                <p className="text-xs font-bold uppercase tracking-[0.18em] text-amber-700">
+                                    Premium
+                                </p>
+                                <ul className="mt-3 space-y-2 text-sm font-medium text-amber-900">
+                                    <li>Productos y categorías ilimitados</li>
+                                    <li>Prueba gratis + cobro recurrente</li>
+                                    <li>Explorar locales y mayor visibilidad</li>
+                                    <li>Facturación, historial y operación completa</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </section>
                 )}
 
                 {activeSettingsSection === 'overview' && subscription && (

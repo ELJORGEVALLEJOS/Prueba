@@ -352,10 +352,16 @@ export default function RegisterPage() {
                                     </div>
                                     <div className="mt-3 grid gap-2 text-xs text-zinc-300 sm:grid-cols-2">
                                         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Registro inmediato
+                                            Hasta 10 productos
                                         </div>
                                         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Opera desde el panel
+                                            Hasta 3 categorías
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+                                            Opera sin tarjeta
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+                                            Sin explorar locales
                                         </div>
                                     </div>
                                 </button>
@@ -384,10 +390,16 @@ export default function RegisterPage() {
                                     </div>
                                     <div className="mt-3 grid gap-2 text-xs text-zinc-300 sm:grid-cols-2">
                                         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+                                            Productos ilimitados
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+                                            Categorías ilimitadas
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
                                             Tarjeta al entrar al panel
                                         </div>
                                         <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Cobro mensual automático
+                                            Explorar locales y facturación
                                         </div>
                                     </div>
                                     {subscriptionPlan ? (
