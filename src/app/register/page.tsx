@@ -49,13 +49,7 @@ function buildSlugSuggestions(name: string) {
         return [];
     }
 
-    const suggestions = [
-        baseSlug,
-        `${baseSlug}-menu`,
-        `${baseSlug}-oficial`,
-    ];
-
-    return Array.from(new Set(suggestions)).slice(0, 3);
+    return Array.from(new Set([baseSlug, `${baseSlug}-menu`, `${baseSlug}-oficial`])).slice(0, 3);
 }
 
 function formatMoneyFromCents(value: number, currency = 'ARS') {
@@ -68,6 +62,7 @@ function formatMoneyFromCents(value: number, currency = 'ARS') {
 }
 
 export default function RegisterPage() {
+    const [currentStep, setCurrentStep] = useState<1 | 2>(1);
     const [formData, setFormData] = useState({
         name: '',
         slug: '',
@@ -86,11 +81,17 @@ export default function RegisterPage() {
     const [errorSuggestedSlug, setErrorSuggestedSlug] = useState('');
     const [registeredMerchant, setRegisteredMerchant] = useState<RegisteredMerchant | null>(null);
     const [subscriptionOffer, setSubscriptionOffer] = useState<PublicSubscriptionOffer | null>(null);
+
     const slugSuggestions = buildSlugSuggestions(formData.name);
     const suggestedSlug = slugSuggestions[0] || '';
-    const subscriptionEnabled = Boolean(subscriptionOffer?.enabled);
     const subscriptionPlan = subscriptionOffer?.plan;
-    const premiumAvailable = Boolean(subscriptionEnabled && subscriptionPlan);
+    const premiumAvailable = Boolean(subscriptionOffer?.enabled && subscriptionPlan);
+    const selectedServiceLabel =
+        formData.service_tier === 'premium'
+            ? 'Premium'
+            : formData.service_tier === 'basic'
+              ? 'Gratis'
+              : '';
 
     useEffect(() => {
         let active = true;
@@ -120,7 +121,7 @@ export default function RegisterPage() {
     );
 
     const validateRegistrationForm = () => {
-        if (!formData.service_tier) return 'Elige si quieres empezar con el servicio básico o premium.';
+        if (!formData.service_tier) return 'Elige si quieres empezar con el servicio gratis o premium.';
         if (!formData.name.trim()) return 'Ingresa el nombre del negocio.';
         if (!formData.slug.trim()) return 'Ingresa el enlace público del catálogo.';
         if (!formData.whatsapp_phone.trim()) return 'Ingresa el WhatsApp del negocio.';
@@ -130,9 +131,22 @@ export default function RegisterPage() {
             return 'La contraseña debe tener al menos 6 caracteres.';
         }
         if (formData.service_tier === 'premium' && !premiumAvailable) {
-            return 'El servicio premium no está disponible por ahora. Usa el servicio básico o intenta nuevamente más tarde.';
+            return 'El servicio premium no está disponible por ahora. Usa el servicio gratis o intenta nuevamente más tarde.';
         }
         return '';
+    };
+
+    const handleContinue = () => {
+        if (!formData.service_tier) {
+            setError('Selecciona primero el servicio con el que quieres empezar.');
+            return;
+        }
+        if (formData.service_tier === 'premium' && !premiumAvailable) {
+            setError('El servicio premium no está disponible por ahora. Usa el servicio gratis o intenta nuevamente más tarde.');
+            return;
+        }
+        setError('');
+        setCurrentStep(2);
     };
 
     const submitRegistration = async () => {
@@ -160,11 +174,9 @@ export default function RegisterPage() {
             setRegisteredMerchant(result as RegisteredMerchant);
             setSuccess(true);
         } catch (err) {
-            const message =
-                err instanceof Error ? err.message : 'Ocurrio un error durante el registro';
+            const message = err instanceof Error ? err.message : 'Ocurrio un error durante el registro';
             setError(message);
-            const suggestedSlugFromMessage = message.match(/\"([^\"]+)\"/)?.[1] || '';
-            setErrorSuggestedSlug(suggestedSlugFromMessage);
+            setErrorSuggestedSlug(message.match(/\"([^\"]+)\"/)?.[1] || '');
         } finally {
             setLoading(false);
         }
@@ -176,12 +188,11 @@ export default function RegisterPage() {
     };
 
     const handleNameChange = (value: string) => {
-        const normalizedName = value;
-        const nextSuggestedSlug = slugifyRestaurantName(normalizedName);
+        const nextSuggestedSlug = slugifyRestaurantName(value);
 
         setFormData((current) => ({
             ...current,
-            name: normalizedName,
+            name: value,
             slug: slugWasEdited ? current.slug : nextSuggestedSlug,
         }));
     };
@@ -204,51 +215,55 @@ export default function RegisterPage() {
 
     if (success && registeredMerchant) {
         return (
-            <div className="flex min-h-screen flex-col items-center justify-center bg-black p-4 text-white font-sans sm:p-6">
+            <div className="flex min-h-screen flex-col items-center justify-center bg-black p-4 font-sans text-white sm:p-6">
                 <div className="w-full max-w-md space-y-6 rounded-3xl border border-white/10 bg-zinc-900/50 p-6 text-center shadow-2xl backdrop-blur-sm sm:p-8">
                     <div className="flex justify-center">
-                        <div className="h-20 w-20 bg-green-500/20 rounded-full flex items-center justify-center border border-green-500/30">
-                            <CheckCircle2 className="text-green-500 h-10 w-10" />
+                        <div className="flex h-20 w-20 items-center justify-center rounded-full border border-green-500/30 bg-green-500/20">
+                            <CheckCircle2 className="h-10 w-10 text-green-500" />
                         </div>
                     </div>
                     <h1 className="text-2xl font-bold text-white">Registro exitoso</h1>
                     <p className="text-zinc-400">
                         Tu negocio <strong>{registeredMerchant.name}</strong> ha sido creado.
                     </p>
-                    <div className="bg-black/40 p-4 rounded-xl border border-white/5 space-y-2">
-                        <p className="text-xs text-zinc-500 uppercase tracking-widest font-semibold">Tu link publico:</p>
-                        <p className="text-amber-500 font-mono text-sm break-all">{registeredMerchant.share_link}</p>
+                    <div className="space-y-2 rounded-xl border border-white/5 bg-black/40 p-4">
+                        <p className="text-xs font-semibold uppercase tracking-widest text-zinc-500">
+                            Tu link publico:
+                        </p>
+                        <p className="break-all font-mono text-sm text-amber-500">
+                            {registeredMerchant.share_link}
+                        </p>
                     </div>
 
                     {registeredMerchant.service_tier === 'premium' &&
                         registeredMerchant.subscription_required_after_login &&
                         registeredMerchant.subscription_offer && (
-                        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-left">
-                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
-                                Servicio premium
-                            </p>
-                            <p className="mt-2 text-sm font-semibold text-white">
-                                {registeredMerchant.subscription_offer.name}
-                            </p>
-                            <p className="mt-1 text-xs text-emerald-200">
-                                Cuando verifiques tu cuenta y entres al panel, te pediremos una tarjeta para iniciar la prueba gratuita.
-                            </p>
-                            <p className="mt-1 text-xs text-emerald-200">
-                                Monto mensual: {formatMoneyFromCents(
-                                    registeredMerchant.subscription_offer.amount_cents,
-                                    registeredMerchant.subscription_offer.currency,
-                                )}
-                            </p>
-                            <p className="mt-1 text-xs text-emerald-200">
-                                Prueba gratis: {registeredMerchant.subscription_offer.trial_days} días.
-                            </p>
-                        </div>
-                    )}
+                            <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-left">
+                                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
+                                    Servicio premium
+                                </p>
+                                <p className="mt-2 text-sm font-semibold text-white">
+                                    {registeredMerchant.subscription_offer.name}
+                                </p>
+                                <p className="mt-1 text-xs text-emerald-200">
+                                    Cuando verifiques tu cuenta y entres al panel, te pediremos una tarjeta para iniciar la prueba gratuita.
+                                </p>
+                                <p className="mt-1 text-xs text-emerald-200">
+                                    Monto mensual: {formatMoneyFromCents(
+                                        registeredMerchant.subscription_offer.amount_cents,
+                                        registeredMerchant.subscription_offer.currency,
+                                    )}
+                                </p>
+                                <p className="mt-1 text-xs text-emerald-200">
+                                    Prueba gratis: {registeredMerchant.subscription_offer.trial_days} días.
+                                </p>
+                            </div>
+                        )}
 
                     {registeredMerchant.service_tier === 'basic' && (
                         <div className="rounded-xl border border-blue-500/20 bg-blue-500/10 p-4 text-left">
                             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-300">
-                                Servicio básico
+                                Servicio gratis
                             </p>
                             <p className="mt-2 text-sm text-blue-100">
                                 Ya puedes entrar al panel y empezar a operar sin registrar tarjeta en este paso.
@@ -257,17 +272,17 @@ export default function RegisterPage() {
                     )}
 
                     {registeredMerchant.verification_required ? (
-                        <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/20 space-y-2">
+                        <div className="space-y-2 rounded-xl border border-blue-500/20 bg-blue-500/10 p-4">
                             {(() => {
                                 const hasPreviewUrl = Boolean(registeredMerchant.preview_url);
                                 const verificationMessage = registeredMerchant.email_sent
                                     ? 'Revisa tu correo y verifica tu cuenta. La facturación se configura después, cuando entres al panel.'
                                     : hasPreviewUrl
-                                        ? 'No se pudo enviar el correo automatico. Usa este enlace para verificar tu cuenta.'
-                                        : 'No se pudo enviar el correo de verificacion. Reenviarlo desde login o contacta soporte.';
+                                      ? 'No se pudo enviar el correo automatico. Usa este enlace para verificar tu cuenta.'
+                                      : 'No se pudo enviar el correo de verificacion. Reenviarlo desde login o contacta soporte.';
 
                                 return (
-                                    <p className="text-xs text-blue-400 font-medium">
+                                    <p className="text-xs font-medium text-blue-400">
                                         {verificationMessage}
                                     </p>
                                 );
@@ -282,25 +297,25 @@ export default function RegisterPage() {
                                     >
                                         Abrir enlace de verificacion
                                     </a>
-                                    <p className="text-[11px] text-blue-300 break-all">
+                                    <p className="break-all text-[11px] text-blue-300">
                                         {registeredMerchant.preview_url}
                                     </p>
                                 </div>
                             )}
                         </div>
                     ) : (
-                        <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                            <p className="text-xs text-emerald-400 font-medium">
+                        <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4">
+                            <p className="text-xs font-medium text-emerald-400">
                                 {registeredMerchant.service_tier === 'premium'
                                     ? 'Tu cuenta quedó activa. Cuando entres al panel configuraremos la facturación.'
-                                    : 'Tu cuenta quedó activa. Ya puedes entrar al panel y operar con el servicio básico.'}
+                                    : 'Tu cuenta quedó activa. Ya puedes entrar al panel y operar con el servicio gratis.'}
                             </p>
                         </div>
                     )}
 
                     <div className="flex flex-col gap-3 pt-4">
                         <Link href="/login">
-                            <Button className="w-full h-12 bg-white text-black hover:bg-zinc-200 font-bold rounded-xl">
+                            <Button className="h-12 w-full rounded-xl bg-white font-bold text-black hover:bg-zinc-200">
                                 Ir a mi panel
                             </Button>
                         </Link>
@@ -311,304 +326,258 @@ export default function RegisterPage() {
     }
 
     return (
-        <div className="flex min-h-screen flex-col items-center justify-center bg-black p-4 text-white font-sans sm:p-6">
-            <main className="flex w-full max-w-md flex-col space-y-6 py-6 sm:space-y-8 sm:py-10">
-                <Link href="/" className="inline-flex items-center text-zinc-500 hover:text-zinc-300 transition-colors w-fit">
-                    <ArrowLeft className="h-4 w-4 mr-2" />
+        <div className="flex min-h-screen flex-col items-center justify-center bg-black p-4 font-sans text-white sm:p-6">
+            <main className="flex w-full max-w-2xl flex-col space-y-6 py-6 sm:space-y-8 sm:py-10">
+                <Link
+                    href="/"
+                    className="inline-flex w-fit items-center text-zinc-500 transition-colors hover:text-zinc-300"
+                >
+                    <ArrowLeft className="mr-2 h-4 w-4" />
                     Volver
                 </Link>
 
                 <div className="w-full rounded-3xl border border-white/10 bg-zinc-900/50 p-5 shadow-2xl backdrop-blur-sm sm:p-8">
-                    <div className="flex items-center gap-3 mb-6">
+                    <div className="mb-6 flex items-center gap-3">
                         <BrandMark size={48} className="h-12 w-12" />
                         <div>
-                                <h1 className="text-xl font-bold text-white">Registrar negocio</h1>
-                            <p className="text-zinc-500 text-xs text-balance">Crea tu cuenta y empieza a vender</p>
+                            <h1 className="text-xl font-bold text-white">Registrar negocio</h1>
+                            <p className="text-xs text-zinc-500 text-balance">
+                                Primero eliges el servicio. Después completas los datos del catálogo.
+                            </p>
                         </div>
                     </div>
 
-                    <form onSubmit={handleSubmit} className="space-y-4">
-                        <div className="space-y-1.5">
-                            <Label className="text-zinc-400 text-xs ml-1">Elige tu servicio</Label>
-                            <div className="grid gap-3">
+                    <div className="mb-6 grid gap-3 sm:grid-cols-2">
+                        <div className={`rounded-2xl border px-4 py-3 ${currentStep === 1 ? 'border-white bg-white/10' : 'border-white/10 bg-black/20'}`}>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">Paso 1</p>
+                            <p className="mt-1 text-sm font-semibold text-white">Elegir servicio</p>
+                        </div>
+                        <div className={`rounded-2xl border px-4 py-3 ${currentStep === 2 ? 'border-white bg-white/10' : 'border-white/10 bg-black/20'}`}>
+                            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-500">Paso 2</p>
+                            <p className="mt-1 text-sm font-semibold text-white">Datos del negocio</p>
+                        </div>
+                    </div>
+
+                    {currentStep === 1 ? (
+                        <div className="space-y-4">
+                            <div className="space-y-2">
+                                <p className="text-lg font-bold text-white">Elige cómo quieres empezar</p>
+                                <p className="text-sm text-zinc-400">
+                                    El servicio gratis te deja publicar algo simple. El premium activa la prueba gratis y desbloquea la operación completa.
+                                </p>
+                            </div>
+
+                            <div className="grid gap-4">
                                 <button
                                     type="button"
-                                    onClick={() => setFormData((current) => ({ ...current, service_tier: 'basic' }))}
-                                    className={`rounded-2xl border p-4 text-left transition ${formData.service_tier === 'basic'
-                                        ? 'border-white bg-white/10'
-                                        : 'border-white/10 bg-black/30 hover:border-white/20 hover:bg-white/5'
-                                        }`}
+                                    onClick={() => {
+                                        setFormData((current) => ({ ...current, service_tier: 'basic' }));
+                                        setError('');
+                                    }}
+                                    className={`rounded-3xl border p-5 text-left transition ${formData.service_tier === 'basic' ? 'border-white bg-white/10' : 'border-white/10 bg-black/30 hover:border-white/20 hover:bg-white/5'}`}
                                 >
-                                    <div className="flex items-start justify-between gap-3">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                         <div>
-                                            <p className="text-sm font-bold text-white">Servicio básico</p>
-                                            <p className="mt-1 text-xs text-zinc-400">
-                                                Te registras, entras al panel y empiezas a operar sin pedir tarjeta.
-                                            </p>
+                                            <p className="text-lg font-bold text-white">Gratis</p>
+                                            <p className="mt-1 text-sm text-zinc-400">Para probar el producto y operar un catálogo simple sin tarjeta.</p>
                                         </div>
-                                        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300">
+                                        <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-300">
                                             Sin tarjeta
                                         </span>
                                     </div>
-                                    <div className="mt-3 grid gap-2 text-xs text-zinc-300 sm:grid-cols-2">
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Hasta 10 productos
-                                        </div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Hasta 3 categorías
-                                        </div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Opera sin tarjeta
-                                        </div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Sin explorar locales
-                                        </div>
+                                    <div className="mt-4 grid gap-2 text-sm text-zinc-200 sm:grid-cols-2">
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Hasta 10 productos</div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Hasta 3 categorías</div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Link público y pedido por WhatsApp</div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Sin explorar locales</div>
                                     </div>
                                 </button>
 
                                 <button
                                     type="button"
-                                    onClick={() => premiumAvailable && setFormData((current) => ({ ...current, service_tier: 'premium' }))}
+                                    onClick={() => {
+                                        if (!premiumAvailable) return;
+                                        setFormData((current) => ({ ...current, service_tier: 'premium' }));
+                                        setError('');
+                                    }}
                                     disabled={!premiumAvailable}
-                                    className={`rounded-2xl border p-4 text-left transition ${formData.service_tier === 'premium'
-                                        ? 'border-amber-400 bg-amber-500/10'
-                                        : premiumAvailable
-                                            ? 'border-white/10 bg-black/30 hover:border-amber-500/30 hover:bg-amber-500/5'
-                                            : 'cursor-not-allowed border-white/5 bg-black/20 opacity-60'
-                                        }`}
+                                    className={`rounded-3xl border p-5 text-left transition ${formData.service_tier === 'premium' ? 'border-amber-400 bg-amber-500/10' : premiumAvailable ? 'border-white/10 bg-black/30 hover:border-amber-500/30 hover:bg-amber-500/5' : 'cursor-not-allowed border-white/5 bg-black/20 opacity-60'}`}
                                 >
-                                    <div className="flex items-start justify-between gap-3">
+                                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                                         <div>
-                                            <p className="text-sm font-bold text-white">Servicio premium</p>
-                                            <p className="mt-1 text-xs text-zinc-400">
-                                                Pides la tarjeta después del login para habilitar la prueba gratis de 14 días.
-                                            </p>
+                                            <p className="text-lg font-bold text-white">Premium</p>
+                                            <p className="mt-1 text-sm text-zinc-400">Para operar con todo habilitado. La tarjeta se pide después del login.</p>
                                         </div>
-                                        <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">
+                                        <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-300">
                                             14 días gratis
                                         </span>
                                     </div>
-                                    <div className="mt-3 grid gap-2 text-xs text-zinc-300 sm:grid-cols-2">
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Productos ilimitados
-                                        </div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Categorías ilimitadas
-                                        </div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Tarjeta al entrar al panel
-                                        </div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                                            Explorar locales y facturación
-                                        </div>
+                                    <div className="mt-4 grid gap-2 text-sm text-zinc-200 sm:grid-cols-2">
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Productos ilimitados</div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Categorías ilimitadas</div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Billing y cobro recurrente</div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Explorar locales y funciones premium</div>
                                     </div>
                                     {subscriptionPlan ? (
-                                        <p className="mt-3 text-xs text-amber-200">
+                                        <p className="mt-4 text-sm text-amber-200">
                                             {subscriptionPlan.name} · {formatMoneyFromCents(subscriptionPlan.amount_cents, subscriptionPlan.currency)} / mes
                                         </p>
                                     ) : (
-                                        <p className="mt-3 text-xs text-zinc-500">
-                                            El premium se habilitará cuando el plan comercial esté disponible.
-                                        </p>
+                                        <p className="mt-4 text-sm text-zinc-500">El premium se habilitará cuando el plan comercial esté disponible.</p>
                                     )}
                                 </button>
                             </div>
-                        </div>
 
-                        <div className="space-y-1.5">
-                            <Label htmlFor="name" className="text-zinc-400 text-xs ml-1">Nombre del negocio</Label>
-                            <Input
-                                id="name"
-                                required
-                                placeholder="Mi negocio"
-                                value={formData.name}
-                                onChange={(e) => handleNameChange(e.target.value)}
-                                className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50"
-                            />
-                        </div>
+                            {offerLoading ? (
+                                <div className="rounded-2xl border border-white/10 bg-black/30 px-4 py-3 text-xs text-zinc-400">
+                                    Cargando condiciones del servicio premium...
+                                </div>
+                            ) : null}
 
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            {error && (
+                                <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm text-red-400">{error}</div>
+                            )}
+
+                            <Button
+                                type="button"
+                                onClick={handleContinue}
+                                className="h-12 w-full rounded-xl bg-white font-bold text-black hover:bg-zinc-200"
+                            >
+                                Seleccionar y continuar
+                            </Button>
+                        </div>
+                    ) : (
+                        <form onSubmit={handleSubmit} className="space-y-4">
+                            <div className="rounded-2xl border border-white/10 bg-black/30 p-4">
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div>
+                                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">Servicio seleccionado</p>
+                                        <p className="mt-1 text-base font-bold text-white">{selectedServiceLabel}</p>
+                                        <p className="mt-1 text-sm text-zinc-400">
+                                            {formData.service_tier === 'premium'
+                                                ? 'La tarjeta se pedirá dentro del panel para activar la prueba gratis.'
+                                                : 'Empiezas sin tarjeta, con límites del plan gratis.'}
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => {
+                                            setCurrentStep(1);
+                                            setError('');
+                                        }}
+                                        className="border-white/10 bg-white/5 text-white hover:bg-white/10"
+                                    >
+                                        Cambiar
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="name" className="text-zinc-400 text-xs ml-1">Nombre del negocio</Label>
+                                    <Input id="name" required placeholder="Mi negocio" value={formData.name} onChange={(e) => handleNameChange(e.target.value)} className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50" />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="whatsapp" className="text-zinc-400 text-xs ml-1">WhatsApp del negocio</Label>
+                                    <Input id="whatsapp" required placeholder="+54911..." value={formData.whatsapp_phone} onChange={(e) => setFormData({ ...formData, whatsapp_phone: e.target.value })} className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50" />
+                                </div>
+                            </div>
+
                             <div className="space-y-1.5">
                                 <Label htmlFor="slug" className="text-zinc-400 text-xs ml-1">Enlace público de tu catálogo</Label>
-                                <Input
-                                    id="slug"
-                                    required
-                                    placeholder="se genera automáticamente"
-                                    value={formData.slug}
-                                    onChange={(e) => handleSlugChange(e.target.value)}
-                                    className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50"
-                                />
+                                <Input id="slug" required placeholder="se genera automáticamente" value={formData.slug} onChange={(e) => handleSlugChange(e.target.value)} className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50" />
                                 <div className="space-y-2 pt-1">
-                                    <p className="text-[11px] text-zinc-500">
-                                        Se genera desde el nombre del negocio. Puedes cambiarlo si quieres.
-                                    </p>
-                                    <p className="text-[11px] text-zinc-500">
-                                        URL pública: <span className="font-mono text-zinc-300">menu.daltrishop.com/m/{formData.slug || 'tu-catalogo'}</span>
-                                    </p>
+                                    <p className="text-[11px] text-zinc-500">Se genera desde el nombre del negocio. Puedes cambiarlo si quieres.</p>
+                                    <p className="text-[11px] text-zinc-500">URL pública: <span className="font-mono text-zinc-300">menu.daltrishop.com/m/{formData.slug || 'tu-catalogo'}</span></p>
                                     {suggestedSlug && formData.slug !== suggestedSlug && (
-                                        <p className="text-[11px] text-amber-400">
-                                            Sugerencia principal: <button type="button" className="underline underline-offset-2" onClick={() => applySuggestedSlug(suggestedSlug)}>{suggestedSlug}</button>
-                                        </p>
+                                        <p className="text-[11px] text-amber-400">Sugerencia principal: <button type="button" className="underline underline-offset-2" onClick={() => applySuggestedSlug(suggestedSlug)}>{suggestedSlug}</button></p>
                                     )}
                                     {slugSuggestions.length > 1 && (
                                         <div className="flex flex-wrap gap-2">
-                                            {slugSuggestions
-                                                .filter((option) => option !== formData.slug)
-                                                .map((option) => (
-                                                    <button
-                                                        key={option}
-                                                        type="button"
-                                                        onClick={() => applySuggestedSlug(option)}
-                                                        className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-white/10"
-                                                    >
-                                                        {option}
-                                                    </button>
-                                                ))}
+                                            {slugSuggestions.filter((option) => option !== formData.slug).map((option) => (
+                                                <button key={option} type="button" onClick={() => applySuggestedSlug(option)} className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-white/10">
+                                                    {option}
+                                                </button>
+                                            ))}
                                         </div>
                                     )}
                                 </div>
                             </div>
+
                             <div className="space-y-1.5">
-                                <Label htmlFor="whatsapp" className="text-zinc-400 text-xs ml-1">WhatsApp del negocio</Label>
-                                <Input
-                                    id="whatsapp"
-                                    required
-                                    placeholder="+54911..."
-                                    value={formData.whatsapp_phone}
-                                    onChange={(e) => setFormData({ ...formData, whatsapp_phone: e.target.value })}
-                                    className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50"
-                                />
+                                <Label htmlFor="owner_full_name" className="text-zinc-400 text-xs ml-1">Nombre del responsable</Label>
+                                <Input id="owner_full_name" required placeholder="Juan Perez" value={formData.owner_full_name} onChange={(e) => setFormData({ ...formData, owner_full_name: e.target.value })} className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50" />
                             </div>
-                        </div>
 
-                        <div className="space-y-1.5">
-                            <Label htmlFor="owner_full_name" className="text-zinc-400 text-xs ml-1">Nombre del responsable</Label>
-                            <Input
-                                id="owner_full_name"
-                                required
-                                placeholder="Juan Perez"
-                                value={formData.owner_full_name}
-                                onChange={(e) => setFormData({ ...formData, owner_full_name: e.target.value })}
-                                className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50"
-                            />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label htmlFor="admin_email" className="text-zinc-400 text-xs ml-1">Email de acceso</Label>
-                            <Input
-                                id="admin_email"
-                                type="email"
-                                required
-                                placeholder="acceso@tunegocio.com"
-                                value={formData.admin_email}
-                                onChange={(e) => setFormData({ ...formData, admin_email: e.target.value })}
-                                className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50"
-                            />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label htmlFor="admin_password" className="text-zinc-400 text-xs ml-1">Contraseña (min. 6)</Label>
-                            <Input
-                                id="admin_password"
-                                type="password"
-                                required
-                                minLength={6}
-                                placeholder="********"
-                                value={formData.admin_password}
-                                onChange={(e) => setFormData({ ...formData, admin_password: e.target.value })}
-                                className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50"
-                            />
-                        </div>
-
-                        <div className="space-y-1.5">
-                            <Label htmlFor="address" className="text-zinc-400 text-xs ml-1">Dirección (opcional)</Label>
-                            <Input
-                                id="address"
-                                placeholder="Calle 123, Ciudad"
-                                value={formData.address}
-                                onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                                className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50"
-                            />
-                        </div>
-
-                        {offerLoading ? (
-                            <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-xs text-zinc-400">
-                                Cargando condiciones del servicio premium...
+                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="admin_email" className="text-zinc-400 text-xs ml-1">Email de acceso</Label>
+                                    <Input id="admin_email" type="email" required placeholder="acceso@tunegocio.com" value={formData.admin_email} onChange={(e) => setFormData({ ...formData, admin_email: e.target.value })} className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50" />
+                                </div>
+                                <div className="space-y-1.5">
+                                    <Label htmlFor="admin_password" className="text-zinc-400 text-xs ml-1">Contraseña (min. 6)</Label>
+                                    <Input id="admin_password" type="password" required minLength={6} placeholder="********" value={formData.admin_password} onChange={(e) => setFormData({ ...formData, admin_password: e.target.value })} className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50" />
+                                </div>
                             </div>
-                        ) : subscriptionPlan ? (
-                            <div className="space-y-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4">
-                                <div>
-                                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">
-                                        Servicio premium
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor="address" className="text-zinc-400 text-xs ml-1">Dirección (opcional)</Label>
+                                <Input id="address" placeholder="Calle 123, Ciudad" value={formData.address} onChange={(e) => setFormData({ ...formData, address: e.target.value })} className="bg-black/40 border-white/10 text-white h-11 rounded-xl focus:ring-amber-500/50" />
+                            </div>
+
+                            {formData.service_tier === 'premium' && subscriptionPlan ? (
+                                <div className="space-y-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4">
+                                    <div>
+                                        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">Premium seleccionado</p>
+                                        <p className="mt-2 text-base font-bold text-white">{subscriptionPlan.name}</p>
+                                        {subscriptionPlan.description && (
+                                            <p className="mt-1 text-sm text-zinc-300">{subscriptionPlan.description}</p>
+                                        )}
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">Prueba gratuita</p>
+                                            <p className="mt-1 text-sm font-semibold text-white">{subscriptionPlan.trial_days} días</p>
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">Cobro mensual</p>
+                                            <p className="mt-1 text-sm font-semibold text-white">{formatMoneyFromCents(subscriptionPlan.amount_cents, subscriptionPlan.currency)}</p>
+                                        </div>
+                                    </div>
+                                    <p className="text-xs text-amber-100">
+                                        No pedimos la tarjeta en este formulario. Primero se crea la cuenta, después verificas el correo y recién dentro del panel activas la prueba gratis.
                                     </p>
-                                    <p className="mt-2 text-base font-bold text-white">
-                                        {subscriptionPlan.name}
-                                    </p>
-                                    {subscriptionPlan.description && (
-                                        <p className="mt-1 text-sm text-zinc-300">
-                                            {subscriptionPlan.description}
-                                        </p>
+                                </div>
+                            ) : null}
+
+                            {error && (
+                                <div className="space-y-3 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-500">
+                                    <p>{error}</p>
+                                    {errorSuggestedSlug && (
+                                        <Button type="button" variant="outline" onClick={() => applySuggestedSlug(errorSuggestedSlug)} className="h-9 border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:text-red-200">
+                                            Usar sugerencia: {errorSuggestedSlug}
+                                        </Button>
                                     )}
                                 </div>
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                    <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                                            Prueba gratuita
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-white">
-                                            {subscriptionPlan.trial_days} días
-                                        </p>
-                                    </div>
-                                    <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
-                                        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-                                            Cobro mensual
-                                        </p>
-                                        <p className="mt-1 text-sm font-semibold text-white">
-                                            {formatMoneyFromCents(
-                                                subscriptionPlan.amount_cents,
-                                                subscriptionPlan.currency,
-                                            )}
-                                        </p>
-                                    </div>
+                            )}
+
+                            {registrationRequiresBillingLater && (
+                                <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 p-4 text-xs text-blue-200">
+                                    Elegiste el servicio premium. Después del registro, te pediremos una tarjeta al entrar al panel para iniciar la prueba gratuita y habilitar el negocio.
                                 </div>
-                                <p className="text-xs text-amber-100">
-                                    El premium pide tarjeta recién cuando entras al panel. Primero creas la cuenta,
-                                    verificas el correo y luego activas la prueba gratis de {subscriptionPlan.trial_days} días.
-                                </p>
-                            </div>
-                        ) : null}
+                            )}
 
-                        {error && (
-                            <div className="space-y-3 bg-red-500/10 border border-red-500/20 text-red-500 p-3 rounded-xl text-xs">
-                                <p>{error}</p>
-                                {errorSuggestedSlug && (
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        onClick={() => applySuggestedSlug(errorSuggestedSlug)}
-                                        className="h-9 border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/20 hover:text-red-200"
-                                    >
-                                        Usar sugerencia: {errorSuggestedSlug}
-                                    </Button>
-                                )}
+                            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+                                <Button type="button" variant="outline" onClick={() => { setCurrentStep(1); setError(''); }} className="h-12 border-white/10 bg-white/5 text-white hover:bg-white/10 sm:flex-1">
+                                    Volver
+                                </Button>
+                                <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-white font-bold text-black shadow-lg shadow-white/5 transition-all hover:bg-zinc-200 active:scale-[0.98] sm:flex-[1.4]">
+                                    {loading ? 'Creando cuenta...' : 'Crear mi catálogo'}
+                                </Button>
                             </div>
-                        )}
-
-                        {registrationRequiresBillingLater && (
-                            <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 p-4 text-xs text-blue-200">
-                                Elegiste el servicio premium. Después del registro, te pediremos una tarjeta al entrar al panel
-                                para iniciar la prueba gratuita y habilitar el negocio.
-                            </div>
-                        )}
-
-                        <Button
-                            type="submit"
-                            disabled={loading}
-                            className="w-full h-12 bg-white text-black hover:bg-zinc-200 font-bold rounded-xl mt-4 shadow-lg shadow-white/5 active:scale-[0.98] transition-all"
-                        >
-                            {loading ? 'Creando cuenta...' : 'Crear mi catálogo'}
-                        </Button>
-                    </form>
+                        </form>
+                    )}
                 </div>
             </main>
         </div>
