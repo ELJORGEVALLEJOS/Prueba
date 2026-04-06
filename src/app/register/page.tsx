@@ -13,10 +13,13 @@ import { ArrowLeft, CheckCircle2 } from 'lucide-react';
 import Link from 'next/link';
 import { BrandMark } from '@/components/brand-mark';
 
+type ServiceTier = 'basic' | 'premium';
+
 type RegisteredMerchant = {
     name: string;
     slug: string;
     share_link: string;
+    service_tier?: ServiceTier;
     verification_required?: boolean;
     email_sent?: boolean;
     preview_url?: string;
@@ -73,6 +76,7 @@ export default function RegisterPage() {
         owner_full_name: '',
         admin_email: '',
         admin_password: '',
+        service_tier: '' as '' | ServiceTier,
     });
     const [loading, setLoading] = useState(false);
     const [offerLoading, setOfferLoading] = useState(true);
@@ -86,6 +90,7 @@ export default function RegisterPage() {
     const suggestedSlug = slugSuggestions[0] || '';
     const subscriptionEnabled = Boolean(subscriptionOffer?.enabled);
     const subscriptionPlan = subscriptionOffer?.plan;
+    const premiumAvailable = Boolean(subscriptionEnabled && subscriptionPlan);
 
     useEffect(() => {
         let active = true;
@@ -110,11 +115,12 @@ export default function RegisterPage() {
     }, []);
 
     const registrationRequiresBillingLater = useMemo(
-        () => subscriptionEnabled && Boolean(subscriptionPlan),
-        [subscriptionEnabled, subscriptionPlan],
+        () => formData.service_tier === 'premium' && premiumAvailable,
+        [formData.service_tier, premiumAvailable],
     );
 
     const validateRegistrationForm = () => {
+        if (!formData.service_tier) return 'Elige si quieres empezar con el servicio básico o premium.';
         if (!formData.name.trim()) return 'Ingresa el nombre del negocio.';
         if (!formData.slug.trim()) return 'Ingresa el enlace público del catálogo.';
         if (!formData.whatsapp_phone.trim()) return 'Ingresa el WhatsApp del negocio.';
@@ -122,6 +128,9 @@ export default function RegisterPage() {
         if (!formData.admin_email.trim()) return 'Ingresa el email de acceso.';
         if (!formData.admin_password.trim() || formData.admin_password.length < 6) {
             return 'La contraseña debe tener al menos 6 caracteres.';
+        }
+        if (formData.service_tier === 'premium' && !premiumAvailable) {
+            return 'El servicio premium no está disponible por ahora. Usa el servicio básico o intenta nuevamente más tarde.';
         }
         return '';
     };
@@ -146,6 +155,7 @@ export default function RegisterPage() {
                 admin_email: formData.admin_email.trim().toLowerCase(),
                 admin_password: formData.admin_password,
                 admin_full_name: formData.owner_full_name.trim(),
+                service_tier: formData.service_tier || undefined,
             });
             setRegisteredMerchant(result as RegisteredMerchant);
             setSuccess(true);
@@ -210,10 +220,12 @@ export default function RegisterPage() {
                         <p className="text-amber-500 font-mono text-sm break-all">{registeredMerchant.share_link}</p>
                     </div>
 
-                    {registeredMerchant.subscription_required_after_login && registeredMerchant.subscription_offer && (
+                    {registeredMerchant.service_tier === 'premium' &&
+                        registeredMerchant.subscription_required_after_login &&
+                        registeredMerchant.subscription_offer && (
                         <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-left">
                             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-300">
-                                Facturación pendiente
+                                Servicio premium
                             </p>
                             <p className="mt-2 text-sm font-semibold text-white">
                                 {registeredMerchant.subscription_offer.name}
@@ -229,6 +241,17 @@ export default function RegisterPage() {
                             </p>
                             <p className="mt-1 text-xs text-emerald-200">
                                 Prueba gratis: {registeredMerchant.subscription_offer.trial_days} días.
+                            </p>
+                        </div>
+                    )}
+
+                    {registeredMerchant.service_tier === 'basic' && (
+                        <div className="rounded-xl border border-blue-500/20 bg-blue-500/10 p-4 text-left">
+                            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue-300">
+                                Servicio básico
+                            </p>
+                            <p className="mt-2 text-sm text-blue-100">
+                                Ya puedes entrar al panel y empezar a operar sin registrar tarjeta en este paso.
                             </p>
                         </div>
                     )}
@@ -268,7 +291,9 @@ export default function RegisterPage() {
                     ) : (
                         <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
                             <p className="text-xs text-emerald-400 font-medium">
-                                Tu cuenta quedó activa. Cuando entres al panel configuraremos la facturación.
+                                {registeredMerchant.service_tier === 'premium'
+                                    ? 'Tu cuenta quedó activa. Cuando entres al panel configuraremos la facturación.'
+                                    : 'Tu cuenta quedó activa. Ya puedes entrar al panel y operar con el servicio básico.'}
                             </p>
                         </div>
                     )}
@@ -303,6 +328,81 @@ export default function RegisterPage() {
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-4">
+                        <div className="space-y-1.5">
+                            <Label className="text-zinc-400 text-xs ml-1">Elige tu servicio</Label>
+                            <div className="grid gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setFormData((current) => ({ ...current, service_tier: 'basic' }))}
+                                    className={`rounded-2xl border p-4 text-left transition ${formData.service_tier === 'basic'
+                                        ? 'border-white bg-white/10'
+                                        : 'border-white/10 bg-black/30 hover:border-white/20 hover:bg-white/5'
+                                        }`}
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-sm font-bold text-white">Servicio básico</p>
+                                            <p className="mt-1 text-xs text-zinc-400">
+                                                Te registras, entras al panel y empiezas a operar sin pedir tarjeta.
+                                            </p>
+                                        </div>
+                                        <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300">
+                                            Sin tarjeta
+                                        </span>
+                                    </div>
+                                    <div className="mt-3 grid gap-2 text-xs text-zinc-300 sm:grid-cols-2">
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+                                            Registro inmediato
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+                                            Opera desde el panel
+                                        </div>
+                                    </div>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() => premiumAvailable && setFormData((current) => ({ ...current, service_tier: 'premium' }))}
+                                    disabled={!premiumAvailable}
+                                    className={`rounded-2xl border p-4 text-left transition ${formData.service_tier === 'premium'
+                                        ? 'border-amber-400 bg-amber-500/10'
+                                        : premiumAvailable
+                                            ? 'border-white/10 bg-black/30 hover:border-amber-500/30 hover:bg-amber-500/5'
+                                            : 'cursor-not-allowed border-white/5 bg-black/20 opacity-60'
+                                        }`}
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-sm font-bold text-white">Servicio premium</p>
+                                            <p className="mt-1 text-xs text-zinc-400">
+                                                Pides la tarjeta después del login para habilitar la prueba gratis de 14 días.
+                                            </p>
+                                        </div>
+                                        <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">
+                                            14 días gratis
+                                        </span>
+                                    </div>
+                                    <div className="mt-3 grid gap-2 text-xs text-zinc-300 sm:grid-cols-2">
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+                                            Tarjeta al entrar al panel
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+                                            Cobro mensual automático
+                                        </div>
+                                    </div>
+                                    {subscriptionPlan ? (
+                                        <p className="mt-3 text-xs text-amber-200">
+                                            {subscriptionPlan.name} · {formatMoneyFromCents(subscriptionPlan.amount_cents, subscriptionPlan.currency)} / mes
+                                        </p>
+                                    ) : (
+                                        <p className="mt-3 text-xs text-zinc-500">
+                                            El premium se habilitará cuando el plan comercial esté disponible.
+                                        </p>
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+
                         <div className="space-y-1.5">
                             <Label htmlFor="name" className="text-zinc-400 text-xs ml-1">Nombre del negocio</Label>
                             <Input
@@ -421,13 +521,13 @@ export default function RegisterPage() {
 
                         {offerLoading ? (
                             <div className="rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-xs text-zinc-400">
-                                Cargando condiciones de suscripción...
+                                Cargando condiciones del servicio premium...
                             </div>
                         ) : subscriptionPlan ? (
                             <div className="space-y-3 rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4">
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">
-                                        Suscripción comercial
+                                        Servicio premium
                                     </p>
                                     <p className="mt-2 text-base font-bold text-white">
                                         {subscriptionPlan.name}
@@ -460,9 +560,8 @@ export default function RegisterPage() {
                                     </div>
                                 </div>
                                 <p className="text-xs text-amber-100">
-                                    La tarjeta ya no se pide en este paso. Primero creas la cuenta,
-                                    verificas el correo y, al entrar al panel, configuras la
-                                    facturación para iniciar la prueba gratis.
+                                    El premium pide tarjeta recién cuando entras al panel. Primero creas la cuenta,
+                                    verificas el correo y luego activas la prueba gratis de {subscriptionPlan.trial_days} días.
                                 </p>
                             </div>
                         ) : null}
@@ -485,7 +584,7 @@ export default function RegisterPage() {
 
                         {registrationRequiresBillingLater && (
                             <div className="rounded-2xl border border-blue-500/20 bg-blue-500/10 p-4 text-xs text-blue-200">
-                                Después del registro, te pediremos una tarjeta al entrar al panel
+                                Elegiste el servicio premium. Después del registro, te pediremos una tarjeta al entrar al panel
                                 para iniciar la prueba gratuita y habilitar el negocio.
                             </div>
                         )}

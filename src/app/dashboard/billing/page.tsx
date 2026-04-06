@@ -303,9 +303,14 @@ export default function BillingPage() {
     }
 
     const currentStatus = overview?.subscription?.status;
-    const statusMeta = getBillingStatusMeta(currentStatus);
+    const isBasicService = overview?.service_tier === 'basic' && !overview?.subscription;
+    const statusMeta = isBasicService
+        ? { label: 'Servicio básico', tone: 'bg-blue-100 text-blue-700' }
+        : getBillingStatusMeta(currentStatus);
     const billingTitle =
-        overview?.subscription?.plan?.name || overview?.offer?.name || 'Plan comercial';
+        isBasicService
+            ? 'Servicio básico'
+            : overview?.subscription?.plan?.name || overview?.offer?.name || 'Plan comercial';
 
     return (
         <div className="space-y-6">
@@ -343,16 +348,18 @@ export default function BillingPage() {
                         <p className="text-xs font-bold uppercase tracking-[0.18em] text-gray-500">Plan</p>
                         <p className="mt-2 text-base font-bold text-gray-950">{billingTitle}</p>
                         <p className="mt-1 text-sm font-medium text-gray-700">
-                            {formatMoney(planAmount)} / mes
+                            {isBasicService ? 'Sin tarjeta ni cobro automático' : `${formatMoney(planAmount)} / mes`}
                         </p>
                     </div>
                     <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
                         <p className="text-xs font-bold uppercase tracking-[0.18em] text-gray-500">Fin de prueba</p>
                         <p className="mt-2 text-base font-bold text-gray-950">
-                            {formatBillingDate(overview?.subscription?.trial_ends_at)}
+                            {isBasicService ? 'No aplica' : formatBillingDate(overview?.subscription?.trial_ends_at)}
                         </p>
                         <p className="mt-1 text-sm font-medium text-gray-700">
-                            {overview?.subscription?.plan?.trial_days ?? overview?.offer?.trial_days ?? 14} días gratis
+                            {isBasicService
+                                ? 'Puedes operar sin activar facturación.'
+                                : `${overview?.subscription?.plan?.trial_days ?? overview?.offer?.trial_days ?? 14} días gratis`}
                         </p>
                     </div>
                     <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
@@ -360,13 +367,17 @@ export default function BillingPage() {
                             Próximo cobro
                         </p>
                         <p className="mt-2 text-base font-bold text-gray-950">
-                            {formatBillingDate(
-                                overview?.subscription?.cancellation_effective_at ||
+                            {isBasicService
+                                ? 'No aplica'
+                                : formatBillingDate(
+                                    overview?.subscription?.cancellation_effective_at ||
                                     overview?.subscription?.next_billing_at,
-                            )}
+                                )}
                         </p>
                         <p className="mt-1 text-sm font-medium text-gray-700">
-                            {currentStatus === 'CANCEL_SCHEDULED'
+                            {isBasicService
+                                ? 'El básico no genera cobro automático.'
+                                : currentStatus === 'CANCEL_SCHEDULED'
                                 ? 'El acceso se mantiene hasta esa fecha.'
                                 : 'Mercado Pago realizará el débito automático.'}
                         </p>
@@ -374,12 +385,16 @@ export default function BillingPage() {
                     <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
                         <p className="text-xs font-bold uppercase tracking-[0.18em] text-gray-500">Tarjeta</p>
                         <p className="mt-2 text-base font-bold text-gray-950">
-                            {overview?.subscription?.card_last_four
+                            {isBasicService
+                                ? 'No requerida'
+                                : overview?.subscription?.card_last_four
                                 ? `Terminada en ${overview.subscription.card_last_four}`
                                 : 'Sin tarjeta registrada'}
                         </p>
                         <p className="mt-1 text-sm font-medium text-gray-700">
-                            {overview?.subscription?.first_payment_at
+                            {isBasicService
+                                ? 'El premium la pide cuando quieras activarlo.'
+                                : overview?.subscription?.first_payment_at
                                 ? `Primer cobro: ${formatBillingDate(overview.subscription.first_payment_at)}`
                                 : 'Aún no se registró el primer cobro.'}
                         </p>
@@ -398,7 +413,9 @@ export default function BillingPage() {
                     <div>
                         <h2 className="text-lg font-bold text-gray-950">Acción principal</h2>
                         <p className="mt-1 text-sm font-medium text-gray-600">
-                            {actionMode === 'start'
+                            {isBasicService
+                                ? 'Tu negocio está operando con el servicio básico. Cuando quieras pasar a premium, activaremos la facturación desde aquí.'
+                                : actionMode === 'start'
                                 ? 'Inicia la prueba gratuita y habilita el negocio registrando la tarjeta.'
                                 : actionMode === 'retry'
                                   ? 'Actualiza la tarjeta para regularizar el cobro y volver a operar.'
@@ -414,7 +431,7 @@ export default function BillingPage() {
                         </p>
                     </div>
 
-                    {actionMode && mpPublicKey ? (
+                    {!isBasicService && actionMode && mpPublicKey ? (
                         showCardForm ? (
                             <div className="space-y-4">
                                 {(actionMode === 'update' || (actionMode === 'resume' && hasStoredCard)) && (
@@ -546,7 +563,7 @@ export default function BillingPage() {
                                 }}
                             />
                         )
-                    ) : actionMode ? (
+                    ) : !isBasicService && actionMode ? (
                         <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                             Falta configurar NEXT_PUBLIC_MP_PUBLIC_KEY para operar la facturación.
                         </div>

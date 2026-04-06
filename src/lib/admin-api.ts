@@ -257,6 +257,7 @@ export type MerchantBillingOverview = {
         | 'MANUAL_BLOCK'
         | null;
     billing_access_override?: 'auto' | 'force_allow' | 'force_block';
+    service_tier?: 'basic' | 'premium';
     subscription: MerchantSubscription | null;
     offer: SubscriptionPlanSummary | null;
     actions: {

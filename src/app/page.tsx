@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  CheckCircle2,
   LocateFixed,
   MapPin,
   Search,
@@ -13,7 +14,12 @@ import {
 import { BrandMark } from '@/components/brand-mark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { fetchNearbyMerchants, type NearbyMerchant } from '@/lib/api';
+import {
+  fetchNearbyMerchants,
+  fetchSubscriptionOffer,
+  type NearbyMerchant,
+  type PublicSubscriptionOffer,
+} from '@/lib/api';
 
 const DEFAULT_RADIUS_KM = 8;
 
@@ -25,6 +31,15 @@ function formatDistance(value: number) {
   return `${value.toFixed(1)} km`;
 }
 
+function formatMoneyFromCents(value: number, currency = 'ARS') {
+  return new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format((value || 0) / 100);
+}
+
 export default function Home() {
   const [slug, setSlug] = useState('');
   const [loadingSlug, setLoadingSlug] = useState(false);
@@ -33,7 +48,30 @@ export default function Home() {
   const [nearbyError, setNearbyError] = useState('');
   const [nearbyRadiusKm, setNearbyRadiusKm] = useState(DEFAULT_RADIUS_KM);
   const [locationEnabled, setLocationEnabled] = useState(false);
+  const [subscriptionOffer, setSubscriptionOffer] = useState<PublicSubscriptionOffer | null>(null);
   const router = useRouter();
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadOffer() {
+      try {
+        const offer = await fetchSubscriptionOffer();
+        if (active) {
+          setSubscriptionOffer(offer);
+        }
+      } catch {
+        if (active) {
+          setSubscriptionOffer(null);
+        }
+      }
+    }
+
+    void loadOffer();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
@@ -189,6 +227,96 @@ export default function Home() {
         </section>
 
         <section className="rounded-[2rem] border border-white/10 bg-zinc-950/70 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.35)] sm:p-8">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">
+              Servicios
+            </p>
+            <h2 className="text-2xl font-bold text-white sm:text-3xl">
+              Empieza con servicio básico o premium.
+            </h2>
+            <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
+              El básico te deja registrarte y operar sin tarjeta. El premium pide la tarjeta
+              después del login para habilitar la prueba gratis y el cobro mensual.
+            </p>
+          </div>
+
+          <div className="mt-6 grid gap-4 lg:grid-cols-2">
+            <div className="rounded-[1.75rem] border border-white/10 bg-white/[0.03] p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-lg font-bold text-white">Servicio básico</p>
+                  <p className="mt-1 text-sm text-zinc-400">
+                    Registro simple para empezar a operar desde el panel.
+                  </p>
+                </div>
+                <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-300">
+                  Sin tarjeta
+                </span>
+              </div>
+
+              <div className="mt-5 space-y-3 text-sm text-zinc-300">
+                {[
+                  'Creas tu cuenta y entras al panel.',
+                  'Cargas catálogo, horarios, cobros y publicación.',
+                  'Operas sin registrar tarjeta en este paso.',
+                ].map((item) => (
+                  <div key={item} className="flex items-start gap-3">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 text-emerald-400" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-[1.75rem] border border-amber-500/20 bg-amber-500/10 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-lg font-bold text-white">Servicio premium</p>
+                  <p className="mt-1 text-sm text-amber-100">
+                    Activación comercial con prueba gratis y cobro automático.
+                  </p>
+                </div>
+                <span className="rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">
+                  14 días gratis
+                </span>
+              </div>
+
+              <div className="mt-5 space-y-3 text-sm text-zinc-100">
+                {[
+                  'Te registras primero y verificas el correo.',
+                  'La tarjeta se pide recién cuando entras al panel.',
+                  'Ahí se habilita la prueba gratis y el cobro mensual.',
+                ].map((item) => (
+                  <div key={item} className="flex items-start gap-3">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 text-amber-300" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-100">
+                {subscriptionOffer?.plan
+                  ? `${subscriptionOffer.plan.name} · ${formatMoneyFromCents(subscriptionOffer.plan.amount_cents, subscriptionOffer.plan.currency)} / mes`
+                  : 'El premium se activa cuando el plan comercial esté disponible.'}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link href="/register">
+              <Button className="h-11 rounded-xl bg-white text-black hover:bg-zinc-200">
+                Elegir servicio y registrarme
+              </Button>
+            </Link>
+            <Link href="/login">
+              <Button variant="outline" className="h-11 rounded-xl border-white/10 bg-white/5 text-zinc-200 hover:bg-white/10">
+                Ya tengo cuenta
+              </Button>
+            </Link>
+          </div>
+        </section>
+
+        <section className="rounded-[2rem] border border-white/10 bg-zinc-950/70 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.35)] sm:p-8">
           <div className="flex flex-col gap-4 border-b border-white/10 pb-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">
@@ -229,7 +357,7 @@ export default function Home() {
 
             {(nearbyError || nearbyMerchants.length === 0) && (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs font-medium leading-6 text-zinc-400">
-                Para aparecer aquí, un negocio debe estar activo, publicado, con ubicación cargada y con facturación habilitada.
+                Para aparecer aquí, un negocio debe estar activo, publicado, con ubicación cargada y con un servicio habilitado para operar.
               </div>
             )}
 

@@ -273,6 +273,7 @@ export async function registerMerchant(data: {
     admin_email: string;
     admin_password: string;
     admin_full_name: string;
+    service_tier?: 'basic' | 'premium';
     mp_card_token?: string;
     mp_payment_method_id?: string;
     mp_payment_type_id?: string;
