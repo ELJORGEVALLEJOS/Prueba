@@ -86,12 +86,91 @@ export default function RegisterPage() {
     const suggestedSlug = slugSuggestions[0] || '';
     const subscriptionPlan = subscriptionOffer?.plan;
     const premiumAvailable = Boolean(subscriptionOffer?.enabled && subscriptionPlan);
+    const premiumMonthlyLabel =
+        subscriptionPlan
+            ? `${formatMoneyFromCents(subscriptionPlan.amount_cents, subscriptionPlan.currency)} / mes`
+            : 'No disponible ahora';
+    const premiumTrialLabel = subscriptionPlan
+        ? `${subscriptionPlan.trial_days} días`
+        : 'No disponible';
     const selectedServiceLabel =
         formData.service_tier === 'premium'
             ? 'Premium'
             : formData.service_tier === 'basic'
               ? 'Gratis'
               : '';
+    const comparisonRows = [
+        {
+            feature: 'Costo inicial',
+            basic: 'Gratis',
+            premium: premiumAvailable ? premiumMonthlyLabel : 'No disponible ahora',
+        },
+        {
+            feature: 'Tarjeta',
+            basic: 'No se pide',
+            premium: 'Se pide después del login',
+        },
+        {
+            feature: 'Prueba gratis',
+            basic: 'No aplica',
+            premium: premiumAvailable ? premiumTrialLabel : 'No disponible',
+        },
+        {
+            feature: 'Productos',
+            basic: 'Hasta 10',
+            premium: 'Ilimitados',
+        },
+        {
+            feature: 'Categorías',
+            basic: 'Hasta 3',
+            premium: 'Ilimitadas',
+        },
+        {
+            feature: 'Link público',
+            basic: 'Sí',
+            premium: 'Sí',
+        },
+        {
+            feature: 'Logo y portada',
+            basic: 'Sí',
+            premium: 'Sí',
+        },
+        {
+            feature: 'Horarios',
+            basic: 'Sí',
+            premium: 'Sí',
+        },
+        {
+            feature: 'Pedido por WhatsApp',
+            basic: 'Sí',
+            premium: 'Sí',
+        },
+        {
+            feature: 'Preview y publicación',
+            basic: 'Sí',
+            premium: 'Sí',
+        },
+        {
+            feature: 'Explorar locales',
+            basic: 'No',
+            premium: 'Sí',
+        },
+        {
+            feature: 'Billing y suscripción',
+            basic: 'No',
+            premium: 'Sí',
+        },
+        {
+            feature: 'Soporte prioritario',
+            basic: 'No',
+            premium: 'Sí',
+        },
+        {
+            feature: 'Funciones nuevas premium',
+            basic: 'No',
+            premium: 'Sí',
+        },
+    ];
 
     useEffect(() => {
         let active = true;
@@ -367,7 +446,7 @@ export default function RegisterPage() {
                                 </p>
                             </div>
 
-                            <div className="grid gap-4">
+                            <div className="space-y-4">
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -385,11 +464,19 @@ export default function RegisterPage() {
                                             Sin tarjeta
                                         </span>
                                     </div>
-                                    <div className="mt-4 grid gap-2 text-sm text-zinc-200 sm:grid-cols-2">
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Hasta 10 productos</div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Hasta 3 categorías</div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Link público y pedido por WhatsApp</div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Sin explorar locales</div>
+                                    <div className="mt-4 grid gap-2 text-sm text-zinc-200">
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            1 negocio con catálogo público y pedido por WhatsApp.
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            Hasta 10 productos y hasta 3 categorías.
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            Logo, portada, horarios, preview antes de publicar y operación básica.
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-zinc-400">
+                                            Sin explorar locales, sin billing comercial y sin soporte prioritario.
+                                        </div>
                                     </div>
                                 </button>
 
@@ -412,11 +499,19 @@ export default function RegisterPage() {
                                             14 días gratis
                                         </span>
                                     </div>
-                                    <div className="mt-4 grid gap-2 text-sm text-zinc-200 sm:grid-cols-2">
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Productos ilimitados</div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Categorías ilimitadas</div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Billing y cobro recurrente</div>
-                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">Explorar locales y funciones premium</div>
+                                    <div className="mt-4 grid gap-2 text-sm text-zinc-200">
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            1 negocio comercial completo con productos y categorías ilimitadas.
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            Billing, tarjeta, prueba gratis, cobro recurrente e historial de eventos.
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            Explorar locales, operación completa y beneficios comerciales avanzados.
+                                        </div>
+                                        <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-3">
+                                            Soporte prioritario y acceso a todo lo nuevo que sumemos al plan premium.
+                                        </div>
                                     </div>
                                     {subscriptionPlan ? (
                                         <p className="mt-4 text-sm text-amber-200">
@@ -426,6 +521,39 @@ export default function RegisterPage() {
                                         <p className="mt-4 text-sm text-zinc-500">El premium se habilitará cuando el plan comercial esté disponible.</p>
                                     )}
                                 </button>
+                            </div>
+
+                            <div className="rounded-3xl border border-white/10 bg-black/30 p-4 sm:p-5">
+                                <div className="space-y-1">
+                                    <p className="text-sm font-bold text-white">Comparativo completo</p>
+                                    <p className="text-xs text-zinc-500">
+                                        Mira exactamente qué cambia entre el servicio gratis y el premium.
+                                    </p>
+                                </div>
+                                <div className="mt-4 space-y-3">
+                                    {comparisonRows.map((row) => (
+                                        <div
+                                            key={row.feature}
+                                            className="rounded-2xl border border-white/10 bg-black/20 p-3"
+                                        >
+                                            <p className="text-sm font-semibold text-white">{row.feature}</p>
+                                            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                                                <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-3">
+                                                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-500">
+                                                        Gratis
+                                                    </p>
+                                                    <p className="mt-1 text-sm text-zinc-300">{row.basic}</p>
+                                                </div>
+                                                <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-3">
+                                                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-amber-300">
+                                                        Premium
+                                                    </p>
+                                                    <p className="mt-1 text-sm text-amber-100">{row.premium}</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
                             </div>
 
                             {offerLoading ? (
