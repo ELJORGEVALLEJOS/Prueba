@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
     AUTH_REQUIRED_ERROR,
+    fetchBillingOverview,
     fetchMenu,
     createCategory,
     updateCategory,
@@ -18,6 +19,7 @@ import {
     type AdminMenuCategory,
     type AdminMenuItem,
 } from '@/lib/admin-api';
+import { BasicPlanUpgradeBanner } from '@/components/basic-plan-upgrade-banner';
 import { Trash2, Plus, ChevronDown, LayoutGrid, Package, DollarSign, Image as ImageIcon, Edit2, X, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -35,6 +37,8 @@ const EMPTY_ITEM_DATA = {
 export default function MenuPage() {
     const [menu, setMenu] = useState<AdminMenuCategory[]>([]);
     const [loading, setLoading] = useState(true);
+    const [serviceTier, setServiceTier] = useState<'basic' | 'premium'>('premium');
+    const [premiumAmountCents, setPremiumAmountCents] = useState<number | null>(null);
     const [newCategoryName, setNewCategoryName] = useState('');
     const [formError, setFormError] = useState('');
     const [formSuccess, setFormSuccess] = useState('');
@@ -53,11 +57,18 @@ export default function MenuPage() {
 
     const loadMenu = useCallback(async () => {
         try {
-            const data = await fetchMenu();
+            const [data, billing] = await Promise.all([
+                fetchMenu(),
+                fetchBillingOverview(),
+            ]);
             const activeCategories = data.filter(
                 (category) => category.isActive !== false && category.active !== false,
             );
             setMenu(activeCategories);
+            setServiceTier(billing.service_tier === 'basic' ? 'basic' : 'premium');
+            setPremiumAmountCents(
+                billing.offer?.amount_cents ?? billing.subscription?.plan?.amount_cents ?? null,
+            );
             setExpandedCategories((current) =>
                 activeCategories.length > 0 && current.length === 0
                     ? [activeCategories[0].id]
@@ -326,6 +337,14 @@ export default function MenuPage() {
         </div>
     );
 
+    const activeProductCount = menu.reduce((total, category) => {
+        const activeItems = category.items.filter(
+            (item) => item.isActive !== false && item.active !== false,
+        );
+        return total + activeItems.length;
+    }, 0);
+    const reachedBasicLimit = serviceTier === 'basic' && activeProductCount >= 5;
+
     return (
         <div className="mx-auto max-w-6xl space-y-6 sm:space-y-10 font-sans pb-16 sm:pb-20">
             <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -371,6 +390,14 @@ export default function MenuPage() {
                 <div className="text-sm text-emerald-700 font-medium bg-emerald-50 border border-emerald-100 rounded-xl p-3">
                     {formSuccess}
                 </div>
+            )}
+
+            {serviceTier === 'basic' && (
+                <BasicPlanUpgradeBanner
+                    premiumAmountCents={premiumAmountCents}
+                    currentProductCount={activeProductCount}
+                    reachedLimit={reachedBasicLimit}
+                />
             )}
 
             {/* Categories Grid */}

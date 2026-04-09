@@ -195,7 +195,7 @@ export default function LoginPage() {
                     </Button>
 
                     <p className="text-center text-xs text-gray-400">
-                        Daltri Menu • Premium Selection
+                        Daltri Menu
                     </p>
                 </form>
             </div>

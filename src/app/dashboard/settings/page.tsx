@@ -25,6 +25,7 @@ import {
 } from '@/lib/business-types';
 import {
     AUTH_REQUIRED_ERROR,
+    fetchBillingOverview,
     fetchRestaurant,
     fetchSubscription,
     updateMerchant,
@@ -33,6 +34,7 @@ import {
     type MerchantShippingType,
 } from '@/lib/admin-api';
 import { formatMoney } from '@/lib/format';
+import { BasicPlanUpgradeBanner } from '@/components/basic-plan-upgrade-banner';
 import {
     OPENING_HOURS_DAYS,
     OPENING_HOURS_MODE_OPTIONS,
@@ -423,6 +425,7 @@ export default function SettingsPage() {
     const [nearbyDiscovery, setNearbyDiscovery] = useState<Merchant['nearby_discovery'] | null>(null);
     const [subscription, setSubscription] = useState<MerchantSubscription | null>(null);
     const [serviceTier, setServiceTier] = useState<'basic' | 'premium'>('premium');
+    const [premiumAmountCents, setPremiumAmountCents] = useState<number | null>(null);
     const [previewUrl, setPreviewUrl] = useState('');
     const [qrDataUrl, setQrDataUrl] = useState('');
     const [qrPosterUrl, setQrPosterUrl] = useState('');
@@ -477,9 +480,10 @@ export default function SettingsPage() {
 
         async function loadData() {
             try {
-                const [data, subscriptionData] = await Promise.all([
+                const [data, subscriptionData, billingOverview] = await Promise.all([
                     fetchRestaurant() as Promise<Merchant>,
                     fetchSubscription().catch(() => null),
+                    fetchBillingOverview().catch(() => null),
                 ]);
                 if (!active) return;
                 const businessType = data.business_type || 'generic';
@@ -546,6 +550,11 @@ export default function SettingsPage() {
                 setNearbyDiscovery(data.nearby_discovery || null);
                 setSubscription(subscriptionData);
                 setServiceTier(data.service_tier === 'basic' ? 'basic' : 'premium');
+                setPremiumAmountCents(
+                    billingOverview?.offer?.amount_cents ??
+                        billingOverview?.subscription?.plan?.amount_cents ??
+                        null,
+                );
                 setPreviewUrl(data.preview_url || '');
 
                 if (data.slug) {
@@ -1324,7 +1333,7 @@ export default function SettingsPage() {
                                 </div>
                                 <p className="text-sm font-medium text-gray-900">
                                     {serviceTier === 'basic'
-                                        ? 'El servicio básico te permite publicar un catálogo simple y operar por WhatsApp sin registrar tarjeta.'
+                                        ? 'El servicio básico te permite operar 1 catálogo y hasta 5 productos sin registrar tarjeta.'
                                         : 'El servicio premium habilita facturación, visibilidad ampliada y operación comercial completa.'}
                                 </p>
                             </div>
@@ -1341,9 +1350,9 @@ export default function SettingsPage() {
                                     Básico
                                 </p>
                                 <ul className="mt-3 space-y-2 text-sm font-medium text-gray-700">
-                                    <li>Hasta 10 productos</li>
-                                    <li>Hasta 3 categorías</li>
-                                    <li>Catálogo público y pedido por WhatsApp</li>
+                                    <li>1 catálogo</li>
+                                    <li>Hasta 5 productos</li>
+                                    <li>Catálogo público, horarios y pedido por WhatsApp</li>
                                     <li>Sin explorar locales ni facturación comercial</li>
                                 </ul>
                             </div>
@@ -1359,6 +1368,10 @@ export default function SettingsPage() {
                                 </ul>
                             </div>
                         </div>
+
+                        {serviceTier === 'basic' && (
+                            <BasicPlanUpgradeBanner premiumAmountCents={premiumAmountCents} />
+                        )}
                     </section>
                 )}
 

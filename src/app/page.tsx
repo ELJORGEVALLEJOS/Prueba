@@ -232,11 +232,10 @@ export default function Home() {
               Servicios
             </p>
             <h2 className="text-2xl font-bold text-white sm:text-3xl">
-              Empieza con servicio básico o premium.
+              Empieza gratis y sube a premium cuando necesites más.
             </h2>
             <p className="max-w-2xl text-sm leading-7 text-zinc-400 sm:text-base">
-              El básico te deja registrarte y operar sin tarjeta. El premium pide la tarjeta
-              después del login para habilitar la prueba gratis y el cobro mensual.
+              El básico te deja registrarte y operar sin tarjeta. El premium se activa después, desde el panel, para desbloquear capacidad y operación comercial completa.
             </p>
           </div>
 
@@ -257,7 +256,7 @@ export default function Home() {
               <div className="mt-5 space-y-3 text-sm text-zinc-300">
                 {[
                   'Creas tu cuenta y entras al panel.',
-                  'Hasta 10 productos y hasta 3 categorías.',
+                  '1 catálogo y hasta 5 productos.',
                   'Catálogo público, logo, portada, horarios y pedido por WhatsApp.',
                   'Sin tarjeta, sin explorar locales y sin facturación comercial.',
                 ].map((item) => (
@@ -307,7 +306,7 @@ export default function Home() {
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/register">
               <Button className="h-11 rounded-xl bg-white text-black hover:bg-zinc-200">
-                Elegir servicio y registrarme
+                Crear cuenta gratis
               </Button>
             </Link>
             <Link href="/login">
